@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스마트 영단어 & 숙어장</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard & Inter -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-700">
+
+    <!-- 상단 헤더 영역 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-book-open text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl text-slate-900 tracking-tight">스마트 영단어장</h1>
+                </div>
+            </div>
+
+            <!-- 탭 네비게이션 -->
+            <nav class="flex bg-slate-100 p-1 rounded-xl">
+                <button id="tab-list" onclick="switchTab('list')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-list-ul"></i>
+                    <span>단어장 목록</span>
+                </button>
+                <button id="tab-quiz" onclick="switchTab('quiz')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>시험 보기</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 알림 토스트 메시지 컨테이너 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ================= 1. 단어장 목록 & 추가 뷰 ================= -->
+        <section id="view-list" class="space-y-6">
+            
+            <!-- 상단 요약 및 단어 추가 버튼 바 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-4">
+                    <div class="bg-brand-50 text-brand-600 px-3.5 py-2 rounded-xl text-center">
+                        <div class="text-xs font-medium text-brand-600/80">전체 단어</div>
+                        <div id="stat-total-words" class="text-xl font-bold">0</div>
+                    </div>
+                    <div class="bg-emerald-50 text-emerald-600 px-3.5 py-2 rounded-xl text-center">
+                        <div class="text-xs font-medium text-emerald-600/80">포함된 숙어</div>
+                        <div id="stat-total-idioms" class="text-xl font-bold">0</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="openAddModal()" class="w-full sm:w-auto px-5 py-2.5 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>새 단어 / 숙어 등록</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 검색 및 필터 바 -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="search-input" oninput="renderWordList()" placeholder="영단어, 뜻, 또는 숙어로 검색..." 
+                        class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
+                </div>
+                <select id="filter-select" onchange="renderWordList()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="all">전체 보기</option>
+                    <option value="with-idiom">숙어 포함만 보기</option>
+                    <option value="word-only">단어만 있는 항목</option>
+                    <option value="idiom-only">숙어만 있는 항목</option>
+                </select>
+            </div>
+
+            <!-- 단어 카드 리스트 -->
+            <div id="word-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 자바스크립트로 동적 렌더링 -->
+            </div>
+
+            <!-- 빈 상태 안내 -->
+            <div id="empty-state" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300">
+                <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-800">표시할 단어가 없습니다</h3>
+                <p class="text-sm text-slate-500 mt-1 mb-4">새로운 영단어와 숙어를 추가하여 나만의 단어장을 채워보세요!</p>
+                <button onclick="openAddModal()" class="px-4 py-2 bg-brand-50 text-brand-600 hover:bg-brand-100 font-semibold rounded-xl text-sm transition-colors">
+                    + 첫 단어 등록하기
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= 2. 시험 모드 뷰 ================= -->
+        <section id="view-quiz" class="hidden">
+            
+            <!-- 2-1. 시험 설정 화면 -->
+            <div id="quiz-setup" class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm max-w-xl mx-auto">
+                <div class="text-center mb-6">
+                    <div class="w-12 h-12 bg-brand-100 text-brand-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-xl">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-900">단어 & 숙어 테스트</h2>
+                    <p class="text-sm text-slate-500 mt-1">원하는 시험 유형을 선택하고 실력을 점검해보세요.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">시험 유형 선택</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-type" value="mixed" checked class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50/50 hover:bg-slate-50 transition-all text-center">
+                                    <div class="font-bold text-slate-800 text-sm">전체 혼합</div>
+                                    <div class="text-xs text-slate-500 mt-0.5">단어 + 숙어</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-type" value="word" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50/50 hover:bg-slate-50 transition-all text-center">
+                                    <div class="font-bold text-slate-800 text-sm">영단어 시험</div>
+                                    <div class="text-xs text-slate-500 mt-0.5">한국어 뜻 입력</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quiz-type" value="idiom" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50/50 hover:bg-slate-50 transition-all text-center">
+                                    <div class="font-bold text-slate-800 text-sm">숙어 시험</div>
+                                    <div class="text-xs text-slate-500 mt-0.5">전치사 빈칸 채우기</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl text-xs text-slate-600 space-y-1.5 border border-slate-100">
+                        <div class="font-semibold text-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info text-brand-500"></i> 시험 방식 안내
+                        </div>
+                        <p>• <strong>영단어 문제:</strong> 제시된 영단어를 보고 한국어 뜻을 직접 입력합니다.</p>
+                        <p>• <strong>숙어 문제:</strong> 숙어 속 전치사가 <span class="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">____</span> 빈칸으로 출제되며, 알맞은 전치사를 입력합니다.</p>
+                    </div>
+
+                    <button onclick="startQuiz()" class="w-full py-3.5 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold rounded-xl shadow-sm transition-all text-base mt-2">
+                        시험 시작하기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2-2. 시험 진행 화면 -->
+            <div id="quiz-active" class="hidden max-w-xl mx-auto">
+                <!-- 상단 진행률 표시 -->
+                <div class="mb-4 flex items-center justify-between text-sm font-semibold text-slate-600">
+                    <span id="quiz-badge" class="px-2.5 py-1 rounded-lg bg-brand-100 text-brand-700 text-xs font-bold">영단어 문제</span>
+                    <span id="quiz-progress-text">1 / 5</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-6">
+                    <div id="quiz-progress-bar" class="bg-brand-600 h-full transition-all duration-300" style="width: 20%"></div>
+                </div>
+
+                <!-- 문제 카드 -->
+                <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-center py-4">
+                        <p id="quiz-instruction" class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">다음 영단어의 뜻을 입력하세요</p>
+                        <h3 id="quiz-question" class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight break-words">abandon</h3>
+                        <p id="quiz-hint" class="hidden mt-3 inline-block px-3.5 py-1.5 bg-amber-50 text-amber-800 border border-amber-200/60 rounded-xl text-sm font-medium">
+                            뜻: ~을 버리다, 포기하다
+                        </p>
+                    </div>
+
+                    <!-- 정답 입력 폼 -->
+                    <form id="quiz-form" onsubmit="submitAnswer(event)" class="mt-6 space-y-4">
+                        <div>
+                            <input type="text" id="quiz-answer-input" autocomplete="off" placeholder="정답을 입력하세요..." 
+                                class="w-full px-4 py-3.5 text-center text-lg font-semibold bg-slate-50 border-2 border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-brand-600 transition-all">
+                        </div>
+
+                        <button id="quiz-submit-btn" type="submit" class="w-full py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl shadow-sm transition-all">
+                            정답 확인
+                        </button>
+                    </form>
+
+                    <!-- 정답/오답 피드백 박스 -->
+                    <div id="quiz-feedback" class="hidden mt-6 p-4 rounded-xl border text-sm">
+                        <div class="flex items-start gap-3">
+                            <div id="feedback-icon" class="text-xl mt-0.5"></div>
+                            <div class="flex-1">
+                                <div id="feedback-title" class="font-bold text-base"></div>
+                                <div id="feedback-detail" class="mt-1 text-slate-700"></div>
+                            </div>
+                        </div>
+                        <button id="quiz-next-btn" onclick="nextQuestion()" class="w-full mt-4 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition-all">
+                            다음 문제 <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2-3. 시험 결과 요약 화면 -->
+            <div id="quiz-result" class="hidden max-w-xl mx-auto bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-center pb-6 border-b border-slate-100">
+                    <div class="w-16 h-16 bg-brand-50 text-brand-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-900">시험 완료!</h2>
+                    <p class="text-slate-500 text-sm mt-1">수고하셨습니다. 학습 결과를 확인하세요.</p>
+                    
+                    <div class="mt-5 inline-flex items-baseline gap-1 bg-slate-50 px-6 py-3 rounded-2xl border border-slate-200/80">
+                        <span id="result-score" class="text-4xl font-extrabold text-brand-600">80</span>
+                        <span class="text-lg font-bold text-slate-400">점</span>
+                        <span id="result-fraction" class="ml-2 text-sm font-medium text-slate-500">(4 / 5)</span>
+                    </div>
+                </div>
+
+                <!-- 문제별 결과 / 오답 노트 리스트 -->
+                <div class="mt-6">
+                    <h3 class="text-sm font-bold text-slate-700 mb-3">문제별 상세 결과</h3>
+                    <div id="result-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                        <!-- 동적 렌더링 -->
+                    </div>
+                </div>
+
+                <div class="mt-6 flex flex-col sm:flex-row gap-2.5">
+                    <button onclick="resetQuizSetup()" class="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition-all">
+                        다시 시험 보기
+                    </button>
+                    <button onclick="switchTab('list')" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all">
+                        단어장으로 돌아가기
+                    </button>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- ================= 단어 / 숙어 등록 및 수정 모달 ================= -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="modal-title" class="font-bold text-lg text-slate-900">새 단어 및 숙어 등록</h3>
+                <button onclick="closeAddModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="add-word-form" onsubmit="handleSaveWord(event)" class="p-6 space-y-4">
+                <input type="hidden" id="edit-word-id" value="">
+
+                <!-- 영단어 (선택) -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">
+                        영단어
+                    </label>
+                    <input type="text" id="input-word" placeholder="예: depend" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <!-- 영단어 뜻 (선택) -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">
+                        영단어 뜻
+                    </label>
+                    <input type="text" id="input-word-meaning" placeholder="예: 의존하다, 달려있다" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="border-t border-slate-100 pt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-brand-600 uppercase tracking-wider">관련 숙어 (선택 입력)</span>
+                        <span class="text-[11px] text-slate-400">전치사 포함 시 시험에 자동 출제</span>
+                    </div>
+
+                    <!-- 숙어 (선택) -->
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">숙어 표현</label>
+                            <input type="text" id="input-idiom" placeholder="예: depend on" 
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+
+                        <!-- 숙어 뜻 (선택) -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">숙어 뜻</label>
+                            <input type="text" id="input-idiom-meaning" placeholder="예: ~에 의존하다, ~에 달려있다" 
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="button" onclick="closeAddModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition-colors">
+                        취소
+                    </button>
+                    <button type="submit" id="modal-submit-btn" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl text-sm shadow-sm transition-colors">
+                        저장하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 스마트 영단어 & 숙어장 애플리케이션 로직
+         */
+
+        // localStorage 키
+        const STORAGE_KEY = 'smart_vocab_app_data_v1';
+
+        // 숙어 시험에서 빈칸으로 감지할 주요 영어 전치사 목록
+        const PREPOSITIONS = [
+            'in', 'on', 'at', 'for', 'to', 'with', 'by', 'from', 'of', 
+            'up', 'out', 'off', 'over', 'down', 'into', 'about', 'after', 
+            'before', 'around', 'through', 'under', 'between', 'against', 'without'
+        ];
+
+        // 초기 샘플 데이터
+        const DEFAULT_DATA = [
+            {
+                id: 'sample-1',
+                word: 'depend',
+                wordMeaning: '의존하다, 달려있다',
+                idiom: 'depend on',
+                idiomMeaning: '~에 의존하다, ~에 달려있다'
+            },
+            {
+                id: 'sample-2',
+                word: 'look',
+                wordMeaning: '보다, 바라보다',
+                idiom: 'look forward to',
+                idiomMeaning: '~을 학수고대하다'
+            },
+            {
+                id: 'sample-3',
+                word: 'give',
+                wordMeaning: '주다, 건네다',
+                idiom: 'give up',
+                idiomMeaning: '포기하다'
+            },
+            {
+                id: 'sample-4',
+                word: 'take',
+                wordMeaning: '가져가다, 취하다',
+                idiom: 'take care of',
+                idiomMeaning: '~을 돌보다'
+            },
+            {
+                id: 'sample-5',
+                word: 'participate',
+                wordMeaning: '참가하다, 참여하다',
+                idiom: 'participate in',
+                idiomMeaning: '~에 참가하다'
+            },
+            {
+                id: 'sample-6',
+                word: 'elaborate',
+                wordMeaning: '정교한, 상세히 설명하다',
+                idiom: '',
+                idiomMeaning: ''
+            }
+        ];
+
+        // 전역 상태 변수
+        let vocabList = [];
+        let quizState = {
+            questions: [],
+            currentIndex: 0,
+            score: 0,
+            results: [],
+            isAnswered: false
+        };
+
+        // 초기화 실행
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderWordList();
+        });
+
+        /**
+         * localStorage에서 데이터 불러오기 (없을 경우 샘플 데이터 초기화)
+         */
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    vocabList = JSON.parse(saved);
+                } else {
+                    vocabList = [...DEFAULT_DATA];
+                    saveData();
+                }
+            } catch (e) {
+                console.error('데이터 로드 중 오류 발생:', e);
+                vocabList = [...DEFAULT_DATA];
+            }
+        }
+
+        /**
+         * localStorage에 데이터 저장하기
+         */
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(vocabList));
+                updateStats();
+            } catch (e) {
+                console.error('데이터 저장 중 오류 발생:', e);
+                showToast('데이터 저장에 실패했습니다.', 'error');
+            }
+        }
+
+        /**
+         * 상단 통계 업데이트
+         */
+        function updateStats() {
+            const totalWords = vocabList.filter(item => item.word && item.word.trim() !== '').length;
+            const totalIdioms = vocabList.filter(item => item.idiom && item.idiom.trim() !== '').length;
+            
+            document.getElementById('stat-total-words').textContent = totalWords;
+            document.getElementById('stat-total-idioms').textContent = totalIdioms;
+        }
+
+        /**
+         * 탭 전환 (단어장 목록 <-> 시험 보기)
+         */
+        function switchTab(tabName) {
+            const viewList = document.getElementById('view-list');
+            const viewQuiz = document.getElementById('view-quiz');
+            const tabListBtn = document.getElementById('tab-list');
+            const tabQuizBtn = document.getElementById('tab-quiz');
+
+            if (tabName === 'list') {
+                viewList.classList.remove('hidden');
+                viewQuiz.classList.add('hidden');
+                
+                tabListBtn.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm flex items-center gap-1.5';
+                tabQuizBtn.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+                renderWordList();
+            } else {
+                viewList.classList.add('hidden');
+                viewQuiz.classList.remove('hidden');
+                
+                tabQuizBtn.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm flex items-center gap-1.5';
+                tabListBtn.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+                resetQuizSetup();
+            }
+        }
+
+        /**
+         * 단어장 목록 렌더링 (검색 및 필터 적용)
+         */
+        function renderWordList() {
+            updateStats();
+            const container = document.getElementById('word-list-container');
+            const emptyState = document.getElementById('empty-state');
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const filterValue = document.getElementById('filter-select').value;
+
+            const filtered = vocabList.filter(item => {
+                // 필터 조건 확인
+                const hasWord = item.word && item.word.trim() !== '';
+                const hasIdiom = item.idiom && item.idiom.trim() !== '';
+                if (filterValue === 'with-idiom' && !hasIdiom) return false;
+                if (filterValue === 'word-only' && (!hasWord || hasIdiom)) return false;
+                if (filterValue === 'idiom-only' && (hasWord || !hasIdiom)) return false;
+
+                // 검색어 조건 확인
+                if (!searchQuery) return true;
+                return (
+                    (item.word && item.word.toLowerCase().includes(searchQuery)) ||
+                    (item.wordMeaning && item.wordMeaning.toLowerCase().includes(searchQuery)) ||
+                    (item.idiom && item.idiom.toLowerCase().includes(searchQuery)) ||
+                    (item.idiomMeaning && item.idiomMeaning.toLowerCase().includes(searchQuery))
+                );
+            });
+
+            container.innerHTML = '';
+
+            if (filtered.length === 0) {
+                container.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(item => {
+                const hasWord = item.word && item.word.trim() !== '';
+                const hasIdiom = item.idiom && item.idiom.trim() !== '';
+                
+                const card = document.createElement('div');
+                card.className = 'bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group';
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                ${hasWord ? `
+                                    <h3 class="text-xl font-bold text-slate-900 tracking-tight">${escapeHTML(item.word)}</h3>
+                                    ${item.wordMeaning ? `<p class="text-slate-600 font-medium text-sm mt-1">${escapeHTML(item.wordMeaning)}</p>` : ''}
+                                ` : `
+                                    <span class="inline-block px-2 py-0.5 bg-slate-100 text-slate-500 text-[11px] font-semibold rounded-md">단독 숙어 항목</span>
+                                `}
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openEditModal('${item.id}')" title="수정" 
+                                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 flex items-center justify-center transition-colors">
+                                    <i class="fa-regular fa-pen-to-square text-sm"></i>
+                                </button>
+                                <button onclick="deleteWord('${item.id}')" title="삭제" 
+                                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors">
+                                    <i class="fa-regular fa-trash-can text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        ${hasIdiom ? `
+                            <div class="${hasWord ? 'mt-4 pt-3.5 border-t border-slate-100' : 'mt-2.5'}">
+                                <div class="flex items-center gap-1.5 mb-1">
+                                    <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[11px] font-bold rounded-md">숙어</span>
+                                    <span class="font-bold text-slate-800 text-sm">${escapeHTML(item.idiom)}</span>
+                                </div>
+                                <p class="text-xs text-slate-500 pl-1">${escapeHTML(item.idiomMeaning || '뜻 미입력')}</p>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        /**
+         * 새 단어 등록 모달 열기
+         */
+        function openAddModal() {
+            document.getElementById('add-word-form').reset();
+            document.getElementById('edit-word-id').value = '';
+            document.getElementById('modal-title').textContent = '새 단어 및 숙어 등록';
+            document.getElementById('modal-submit-btn').textContent = '저장하기';
+            document.getElementById('add-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('input-word').focus(), 50);
+        }
+
+        /**
+         * 기존 단어 수정 모달 열기
+         */
+        function openEditModal(id) {
+            const target = vocabList.find(w => w.id === id);
+            if (!target) return;
+
+            document.getElementById('add-word-form').reset();
+            document.getElementById('edit-word-id').value = target.id;
+            document.getElementById('input-word').value = target.word || '';
+            document.getElementById('input-word-meaning').value = target.wordMeaning || '';
+            document.getElementById('input-idiom').value = target.idiom || '';
+            document.getElementById('input-idiom-meaning').value = target.idiomMeaning || '';
+
+            document.getElementById('modal-title').textContent = '단어 및 숙어 수정';
+            document.getElementById('modal-submit-btn').textContent = '수정 완료';
+            document.getElementById('add-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('input-word').focus(), 50);
+        }
+
+        /**
+         * 모달 닫기
+         */
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+            document.getElementById('edit-word-id').value = '';
+        }
+
+        /**
+         * 새 단어 및 숙어 저장 / 수정 처리
+         */
+        function handleSaveWord(event) {
+            event.preventDefault();
+            
+            const editId = document.getElementById('edit-word-id').value;
+            const word = document.getElementById('input-word').value.trim();
+            const wordMeaning = document.getElementById('input-word-meaning').value.trim();
+            const idiom = document.getElementById('input-idiom').value.trim();
+            const idiomMeaning = document.getElementById('input-idiom-meaning').value.trim();
+
+            if (!word && !wordMeaning && !idiom && !idiomMeaning) {
+                showToast('최소 한 가지 이상의 내용을 입력해주세요.', 'error');
+                return;
+            }
+
+            if (word && !wordMeaning) {
+                showToast('영단어를 입력한 경우 뜻도 함께 입력해주세요.', 'error');
+                document.getElementById('input-word-meaning').focus();
+                return;
+            }
+
+            if (idiom && !idiomMeaning) {
+                showToast('숙어를 입력한 경우 숙어 뜻도 함께 입력해주세요.', 'error');
+                document.getElementById('input-idiom-meaning').focus();
+                return;
+            }
+
+            const displayLabel = word || idiom || '항목';
+
+            if (editId) {
+                // 기존 항목 수정
+                const index = vocabList.findIndex(w => w.id === editId);
+                if (index !== -1) {
+                    vocabList[index] = {
+                        ...vocabList[index],
+                        word,
+                        wordMeaning,
+                        idiom,
+                        idiomMeaning
+                    };
+                    saveData();
+                    renderWordList();
+                    closeAddModal();
+                    showToast(`'${displayLabel}' 항목이 수정되었습니다.`, 'success');
+                }
+            } else {
+                // 새 항목 추가
+                const newEntry = {
+                    id: 'word-' + Date.now(),
+                    word,
+                    wordMeaning,
+                    idiom,
+                    idiomMeaning
+                };
+
+                vocabList.unshift(newEntry); // 최신 항목을 맨 위에 추가
+                saveData();
+                renderWordList();
+                closeAddModal();
+                showToast(`'${displayLabel}' 항목이 저장되었습니다.`, 'success');
+            }
+        }
+
+        /**
+         * 단어 삭제 처리
+         */
+        function deleteWord(id) {
+            const target = vocabList.find(w => w.id === id);
+            if (!target) return;
+
+            const displayLabel = target.word || target.idiom || '항목';
+            vocabList = vocabList.filter(w => w.id !== id);
+            saveData();
+            renderWordList();
+            showToast(`'${displayLabel}' 항목이 삭제되었습니다.`, 'info');
+        }
+
+        /* =====================================================================
+           시험 모드 관련 함수들
+        ===================================================================== */
+
+        /**
+         * 숙어에서 주요 전치사를 감지하고 빈칸(____) 문제로 변환하는 함수
+         */
+        function parseIdiomPreposition(idiomText) {
+            if (!idiomText) return null;
+            const words = idiomText.trim().split(/\s+/);
+            
+            let targetIndex = -1;
+            for (let i = words.length - 1; i >= 0; i--) {
+                const cleanWord = words[i].toLowerCase().replace(/[^a-z]/g, '');
+                if (PREPOSITIONS.includes(cleanWord)) {
+                    targetIndex = i;
+                    break;
+                }
+            }
+
+            if (targetIndex === -1) return null;
+
+            const originalToken = words[targetIndex];
+            const answerPrep = originalToken.replace(/[^a-zA-Z]/g, '');
+            const maskedWords = [...words];
+            maskedWords[targetIndex] = originalToken.replace(answerPrep, '____');
+
+            return {
+                maskedIdiom: maskedWords.join(' '),
+                answerPrep: answerPrep.toLowerCase(),
+                fullIdiom: idiomText
+            };
+        }
+
+        /**
+         * 시험 설정 화면으로 초기화
+         */
+        function resetQuizSetup() {
+            document.getElementById('quiz-setup').classList.remove('hidden');
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+        }
+
+        /**
+         * 시험 시작
+         */
+        function startQuiz() {
+            const quizType = document.querySelector('input[name="quiz-type"]:checked').value;
+            let generatedQuestions = [];
+
+            vocabList.forEach(item => {
+                // 1. 영단어 문제 생성 (단어와 뜻이 모두 있는 경우에만 출제)
+                if ((quizType === 'mixed' || quizType === 'word') && item.word && item.wordMeaning) {
+                    generatedQuestions.push({
+                        type: 'word',
+                        prompt: item.word,
+                        hint: null,
+                        answer: item.wordMeaning,
+                        fullContext: `${item.word} : ${item.wordMeaning}`
+                    });
+                }
+
+                // 2. 숙어 문제 생성 (전치사 빈칸 추출)
+                if ((quizType === 'mixed' || quizType === 'idiom') && item.idiom) {
+                    const parsed = parseIdiomPreposition(item.idiom);
+                    if (parsed) {
+                        generatedQuestions.push({
+                            type: 'idiom',
+                            prompt: parsed.maskedIdiom,
+                            hint: item.idiomMeaning,
+                            answer: parsed.answerPrep,
+                            fullContext: `${parsed.fullIdiom} (${item.idiomMeaning})`
+                        });
+                    }
+                }
+            });
+
+            if (generatedQuestions.length === 0) {
+                showToast('출제할 수 있는 단어 또는 전치사 포함 숙어가 없습니다.', 'error');
+                return;
+            }
+
+            // 문제 무작위 셔플
+            generatedQuestions.sort(() => Math.random() - 0.5);
+
+            quizState = {
+                questions: generatedQuestions,
+                currentIndex: 0,
+                score: 0,
+                results: [],
+                isAnswered: false
+            };
+
+            document.getElementById('quiz-setup').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+
+            renderCurrentQuestion();
+        }
+
+        /**
+         * 현재 시험 문제 렌더링
+         */
+        function renderCurrentQuestion() {
+            const current = quizState.questions[quizState.currentIndex];
+            const total = quizState.questions.length;
+            const currentNum = quizState.currentIndex + 1;
+
+            quizState.isAnswered = false;
+
+            // 진행률 업데이트
+            document.getElementById('quiz-progress-text').textContent = `${currentNum} / ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${(currentNum / total) * 100}%`;
+
+            // 문제 유형별 UI 세팅
+            const badge = document.getElementById('quiz-badge');
+            const instruction = document.getElementById('quiz-instruction');
+            const questionEl = document.getElementById('quiz-question');
+            const hintEl = document.getElementById('quiz-hint');
+            const inputEl = document.getElementById('quiz-answer-input');
+
+            if (current.type === 'word') {
+                badge.textContent = '영단어 문제';
+                badge.className = 'px-2.5 py-1 rounded-lg bg-brand-100 text-brand-700 text-xs font-bold';
+                instruction.textContent = '다음 영단어의 뜻을 입력하세요';
+                questionEl.textContent = current.prompt;
+                hintEl.classList.add('hidden');
+            } else {
+                badge.textContent = '숙어 전치사 문제';
+                badge.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-bold';
+                instruction.textContent = '빈칸(____)에 들어갈 알맞은 전치사를 입력하세요';
+                questionEl.textContent = current.prompt;
+                if (current.hint) {
+                    hintEl.textContent = `뜻: ${current.hint}`;
+                    hintEl.classList.remove('hidden');
+                } else {
+                    hintEl.classList.add('hidden');
+                }
+            }
+
+            // 입력창 및 피드백 초기화
+            inputEl.value = '';
+            inputEl.disabled = false;
+            document.getElementById('quiz-submit-btn').classList.remove('hidden');
+            document.getElementById('quiz-feedback').classList.add('hidden');
+
+            setTimeout(() => inputEl.focus(), 50);
+        }
+
+        /**
+         * 정답 제출 및 채점
+         */
+        function submitAnswer(event) {
+            event.preventDefault();
+            if (quizState.isAnswered) {
+                nextQuestion();
+                return;
+            }
+
+            const inputEl = document.getElementById('quiz-answer-input');
+            const userAnswer = inputEl.value.trim();
+
+            if (!userAnswer) {
+                showToast('정답을 입력해주세요.', 'error');
+                inputEl.focus();
+                return;
+            }
+
+            const current = quizState.questions[quizState.currentIndex];
+            let isCorrect = false;
+
+            if (current.type === 'word') {
+                // 쉼표나 물결표 등 구분자 기준으로 여러 뜻 중 하나라도 일치하거나 포함되면 정답 처리
+                const normalize = str => str.replace(/[~,\s()]/g, '').toLowerCase();
+                const normUser = normalize(userAnswer);
+                const candidates = current.answer.split(/[,/]/).map(s => normalize(s)).filter(Boolean);
+                isCorrect = candidates.some(cand => cand === normUser || (normUser.length >= 2 && cand.includes(normUser)));
+            } else {
+                // 숙어 전치사 대소문자 무시 비교
+                isCorrect = userAnswer.toLowerCase() === current.answer.toLowerCase();
+            }
+
+            quizState.isAnswered = true;
+            inputEl.disabled = true;
+            document.getElementById('quiz-submit-btn').classList.add('hidden');
+
+            if (isCorrect) {
+                quizState.score++;
+            }
+
+            quizState.results.push({
+                question: current.prompt,
+                type: current.type,
+                userAnswer,
+                correctAnswer: current.answer,
+                fullContext: current.fullContext,
+                isCorrect
+            });
+
+            // 피드백 UI 표시
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDetail = document.getElementById('feedback-detail');
+            const nextBtn = document.getElementById('quiz-next-btn');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200');
+
+            if (isCorrect) {
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200');
+                feedbackIcon.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i>';
+                feedbackTitle.textContent = '정답입니다!';
+                feedbackTitle.className = 'font-bold text-base text-emerald-800';
+                feedbackDetail.textContent = current.fullContext;
+            } else {
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-200');
+                feedbackIcon.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600"></i>';
+                feedbackTitle.textContent = '아쉽네요, 오답입니다.';
+                feedbackTitle.className = 'font-bold text-base text-rose-800';
+                feedbackDetail.innerHTML = `입력한 답: <span class="line-through text-rose-600">${escapeHTML(userAnswer)}</span> → 정답: <strong class="text-slate-900">${escapeHTML(current.answer)}</strong><br><span class="text-xs text-slate-500 mt-0.5 inline-block">${escapeHTML(current.fullContext)}</span>`;
+            }
+
+            const isLast = quizState.currentIndex === quizState.questions.length - 1;
+            nextBtn.innerHTML = isLast 
+                ? '결과 확인하기 <i class="fa-solid fa-flag-checkered ml-1"></i>' 
+                : '다음 문제 <i class="fa-solid fa-arrow-right ml-1"></i>';
+
+            nextBtn.focus();
+        }
+
+        /**
+         * 다음 문제로 이동 또는 결과 화면 출력
+         */
+        function nextQuestion() {
+            if (quizState.currentIndex < quizState.questions.length - 1) {
+                quizState.currentIndex++;
+                renderCurrentQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        /**
+         * 시험 최종 결과 화면 표시
+         */
+        function showQuizResult() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+
+            const total = quizState.questions.length;
+            const scorePercent = Math.round((quizState.score / total) * 100);
+
+            document.getElementById('result-score').textContent = scorePercent;
+            document.getElementById('result-fraction').textContent = `(${quizState.score} / ${total})`;
+
+            const resultList = document.getElementById('result-list');
+            resultList.innerHTML = '';
+
+            quizState.results.forEach((res, idx) => {
+                const item = document.createElement('div');
+                item.className = `p-3.5 rounded-xl border text-sm flex items-start justify-between gap-3 ${
+                    res.isCorrect ? 'bg-emerald-50/40 border-emerald-200/70' : 'bg-rose-50/50 border-rose-200/70'
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex items-start gap-2.5">
+                        <span class="mt-0.5 ${res.isCorrect ? 'text-emerald-600' : 'text-rose-600'}">
+                            <i class="fa-solid ${res.isCorrect ? 'fa-check' : 'fa-xmark'}"></i>
+                        </span>
+                        <div>
+                            <div class="font-bold text-slate-800">${idx + 1}. ${escapeHTML(res.question)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(res.fullContext)}</div>
+                            ${!res.isCorrect ? `<div class="text-xs text-rose-600 mt-1">내 답안: ${escapeHTML(res.userAnswer)}</div>` : ''}
+                        </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${
+                        res.isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                    }">
+                        ${res.isCorrect ? '정답' : '오답'}
+                    </span>
+                `;
+                resultList.appendChild(item);
+            });
+        }
+
+        /* =====================================================================
+           유틸리티 함수
+        ===================================================================== */
+
+        /**
+         * 토스트 알림 메시지 출력
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-slate-900 text-white border-slate-700',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+
+            const icons = {
+                success: '<i class="fa-solid fa-circle-check text-emerald-400"></i>',
+                error: '<i class="fa-solid fa-circle-exclamation text-rose-200"></i>',
+                info: '<i class="fa-solid fa-circle-info text-brand-400"></i>'
+            };
+
+            toast.className = `px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2.5 transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `${icons[type] || icons.info}<span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        /**
+         * XSS 방지용 HTML 이스케이프
+         */
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
